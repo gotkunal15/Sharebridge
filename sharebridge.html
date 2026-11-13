@@ -1,715 +1,514 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ShareBridge — by Kunal Dave</title>
-
+<meta name="theme-color" content="#080d19">
+<title>ShareBridge — Send files directly</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
-
-:root {
-    --bg: #0a0e1a;
-    --panel: #161b22;
-    --border: #30363d;
-    --text: #e6edf3;
-    --muted: #8b949e;
-    --blue: #58a6ff;
-    --green: #3fb950;
-    --red: #f85149;
-    --purple: #bc8cff;
-}
-
-body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: Arial, sans-serif;
-    min-height: 100vh;
-}
-
-header {
-    padding: 18px 7%;
-    border-bottom: 1px solid var(--border);
-    background: #0f1419;
-}
-
-.logo {
-    font-size: 23px;
-    font-weight: 800;
-    color: var(--blue);
-}
-
-main {
-    max-width: 850px;
-    margin: auto;
-    padding: 45px 20px;
-}
-
-.hero {
-    text-align: center;
-    margin-bottom: 35px;
-}
-
-.hero h1 {
-    font-size: clamp(30px, 5vw, 45px);
-    margin-bottom: 12px;
-}
-
-.hero h1 span {
-    color: var(--purple);
-}
-
-.hero p {
-    color: var(--muted);
-    line-height: 1.6;
-}
-
-.panel {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 15px;
-    padding: 25px;
-    margin-bottom: 20px;
-}
-
-h2 {
-    font-size: 20px;
-    margin-bottom: 12px;
-}
-
-.description {
-    color: var(--muted);
-    font-size: 14px;
-    line-height: 1.6;
-    margin-bottom: 18px;
-}
-
-.actions {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-}
-
-button {
-    padding: 13px 20px;
-    border: none;
-    border-radius: 8px;
-    font-size: 14px;
-    font-weight: bold;
-    cursor: pointer;
-}
-
-.primary {
-    background: linear-gradient(135deg, var(--blue), var(--purple));
-    color: white;
-}
-
-.secondary {
-    background: #21262d;
-    border: 1px solid var(--border);
-    color: var(--text);
-}
-
-button:disabled {
-    opacity: .5;
-    cursor: not-allowed;
-}
-
-input {
-    width: 100%;
-    padding: 14px;
-    margin-bottom: 12px;
-    background: #0a0e1a;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    color: white;
-    font-size: 16px;
-}
-
-.status {
-    padding: 13px;
-    border-radius: 8px;
-    background: #21262d;
-    color: var(--muted);
-    margin-top: 18px;
-    font-size: 14px;
-    text-align: center;
-}
-
-.status.connected {
-    color: var(--green);
-}
-
-#pairing {
-    display: none;
-    text-align: center;
-}
-
-#qrImage {
-    width: 210px;
-    height: 210px;
-    object-fit: contain;
-    background: white;
-    padding: 10px;
-    border-radius: 10px;
-    margin: 18px auto;
-}
-
-.room-code {
-    font-size: 27px;
-    font-weight: bold;
-    letter-spacing: 4px;
-    color: var(--blue);
-    margin: 15px 0;
-}
-
-#fileInput {
-    display: none;
-}
-
-.file-box {
-    border: 2px dashed var(--border);
-    padding: 28px;
-    border-radius: 12px;
-    text-align: center;
-    cursor: pointer;
-    margin-top: 18px;
-}
-
-.file-box p {
-    color: var(--muted);
-    font-size: 13px;
-    margin-top: 8px;
-}
-
-footer {
-    text-align: center;
-    padding: 25px;
-    color: var(--muted);
-    font-size: 12px;
-    border-top: 1px solid var(--border);
-}
-
-@media(max-width: 550px) {
-    .actions button {
-        width: 100%;
-    }
-
-    .panel {
-        padding: 19px;
-    }
-}
+:root{color-scheme:dark;--bg:#080d19;--panel:rgba(17,26,45,.82);--line:rgba(148,163,184,.17);--muted:#94a3b8;--text:#edf3ff;--blue:#60a5fa;--violet:#a78bfa;--green:#34d399;--red:#fb7185;--amber:#fbbf24}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:var(--text);font-family:"DM Sans",sans-serif;background:radial-gradient(ellipse at 15% 0%,rgba(37,99,235,.19),transparent 38%),radial-gradient(ellipse at 90% 20%,rgba(124,58,237,.16),transparent 34%),linear-gradient(145deg,#080d19,#0b1221 55%,#080d19);background-attachment:fixed}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.18;background-image:linear-gradient(rgba(148,163,184,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,184,.08) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(to bottom,black,transparent 85%)}
+button,input{font:inherit}.wrap{width:min(1060px,calc(100% - 36px));margin:auto;position:relative}.top{display:flex;align-items:center;justify-content:space-between;padding:28px 0 48px}.brand{display:flex;align-items:center;gap:12px;font:700 22px "Space Grotesk",sans-serif;letter-spacing:-.7px}.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#60a5fa,#8b5cf6);display:grid;place-items:center;box-shadow:0 8px 30px #3b82f655}.logo svg{width:22px}.top-tag{border:1px solid var(--line);border-radius:99px;padding:8px 12px;color:#b8c7df;font-size:11px;letter-spacing:1.3px;font-weight:700}
+.hero{text-align:center;max-width:720px;margin:0 auto 34px}.eyebrow{color:#93c5fd;font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase}.hero h1{font:700 clamp(38px,7vw,64px)/1.04 "Space Grotesk",sans-serif;letter-spacing:-2.8px;margin:15px 0}.hero h1 span{background:linear-gradient(100deg,#93c5fd,#c4b5fd);background-clip:text;-webkit-background-clip:text;color:transparent}.hero p{color:var(--muted);font-size:16px;line-height:1.7;margin:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:25px;backdrop-filter:blur(18px);box-shadow:0 18px 55px #0003}.panel h2{font:600 20px "Space Grotesk",sans-serif;margin:0 0 8px}.sub{font-size:13px;color:var(--muted);line-height:1.6;margin:0 0 22px}.action{width:100%;border:0;border-radius:13px;padding:14px 18px;color:white;font-weight:700;cursor:pointer;background:linear-gradient(105deg,#3b82f6,#7c3aed);box-shadow:0 8px 25px #4f46e544;transition:.2s}.action:hover{transform:translateY(-1px);filter:brightness(1.1)}.action:disabled{opacity:.45;cursor:not-allowed;transform:none}.secondary{background:rgba(148,163,184,.1);border:1px solid var(--line);box-shadow:none;color:#dbeafe}.row{display:flex;gap:9px;margin-top:13px}.field{display:flex;gap:9px}.field input{min-width:0;flex:1;background:#080f1e;border:1px solid var(--line);border-radius:12px;color:white;padding:13px;letter-spacing:2px;font-weight:700;text-transform:uppercase}.field button{padding:0 17px;border-radius:12px;border:1px solid var(--line);background:#1b2940;color:#e5edff;font-weight:700;cursor:pointer}.field button:disabled{opacity:.45;cursor:not-allowed}
+.statusbar{margin-top:18px;border:1px solid var(--line);background:rgba(8,15,30,.7);border-radius:14px;padding:13px 15px;display:flex;align-items:center;gap:10px;color:#cbd5e1;font-size:13px}.dot{width:9px;height:9px;border-radius:50%;background:#64748b;box-shadow:0 0 0 4px #64748b22;flex:none}.dot.good{background:var(--green);box-shadow:0 0 0 4px #34d39922}.dot.warn{background:var(--amber);box-shadow:0 0 0 4px #fbbf2422}.dot.bad{background:var(--red);box-shadow:0 0 0 4px #fb718522}.status-text{flex:1}.device-card{margin-top:13px;padding:13px 14px;border-radius:14px;background:rgba(148,163,184,.055);border:1px solid var(--line);display:flex;align-items:center;gap:12px}.device-icon{width:37px;height:37px;border-radius:11px;background:#263754;display:grid;place-items:center;font-size:18px}.device-meta{min-width:0}.device-label{font-size:10px;color:var(--muted);letter-spacing:1.1px;text-transform:uppercase}.device-name{font-size:13px;font-weight:700;margin-top:3px;overflow-wrap:anywhere}.qrbox{margin:18px auto 0;width:190px;min-height:190px;border-radius:16px;background:white;padding:10px;display:none;place-items:center}.qrbox img{display:block;width:100%;height:auto}.code{font:700 28px "Space Grotesk",sans-serif;letter-spacing:7px;text-align:center;margin:18px 0 10px;color:#dbeafe}.hidden{display:none!important}.filebox{display:block;margin-top:18px;border:1.5px dashed rgba(147,197,253,.35);border-radius:17px;padding:27px 18px;text-align:center;background:rgba(59,130,246,.045);cursor:pointer;transition:.2s}.filebox:hover,.filebox.drag{border-color:var(--blue);background:rgba(59,130,246,.1)}.filebox strong{display:block;margin:9px 0 5px}.filebox small{color:var(--muted)}.filelist{margin-top:13px;display:grid;gap:8px}.fileitem{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 13px;background:#0b1425;border:1px solid var(--line);border-radius:12px;font-size:12px}.fileitem span:first-child{overflow-wrap:anywhere}.muted{color:var(--muted)}.progress-wrap{margin-top:18px}.progress-head{display:flex;justify-content:space-between;gap:10px;font-size:12px;margin-bottom:8px;color:#cbd5e1}.track{height:8px;border-radius:99px;background:#263449;overflow:hidden}.bar{height:100%;width:0;background:linear-gradient(90deg,#60a5fa,#a78bfa);border-radius:99px;transition:width .15s}.hint{font-size:12px;color:var(--muted);line-height:1.6;margin-top:12px}.footer{padding:38px 0 28px;margin-top:28px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:25px;flex-wrap:wrap;color:var(--muted);font-size:12px}.footer strong{color:#dbeafe}.footer a{color:#93c5fd;text-decoration:none}.footer a:hover{text-decoration:underline}.developer{display:grid;gap:7px}
+@media(max-width:720px){.top{padding:20px 0 38px}.top-tag{font-size:9px}.grid{grid-template-columns:1fr}.panel{padding:21px}.hero h1{letter-spacing:-1.8px}.footer{display:grid}.wrap{width:min(100% - 26px,600px)}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
-
 <body>
-
-<header>
-    <div class="logo">ShareBridge</div>
+<div class="wrap">
+<header class="top">
+  <div class="brand"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M7 7h10v10H7z"/><path d="M4 12h3m10 0h3M12 4v3m0 10v3"/></svg></div>ShareBridge</div>
+  <div class="top-tag">PEER-TO-PEER FILE SHARING</div>
 </header>
-
-<main>
-
 <section class="hero">
-    <h1>Transfer files <span>anywhere.</span></h1>
-    <p>
-        Connect your devices. Share files directly.
-        No cloud storage required.
-    </p>
+  <div class="eyebrow">Fast · Private · Direct</div>
+  <h1>Send files.<br><span>Not through the cloud.</span></h1>
+  <p>Connect two devices and transfer files directly. Your files travel peer-to-peer whenever a direct connection is available.</p>
 </section>
 
-<section class="panel">
-
-    <h2>Connect your devices</h2>
-
-    <p class="description">
-        Choose whether you want to send or receive files.
-    </p>
-
-    <div class="actions">
-        <button class="primary" id="sendBtn">
-            Send Files
-        </button>
-
-        <button class="secondary" id="receiveBtn">
-            Receive Files
-        </button>
+<main class="grid">
+  <section class="panel">
+    <h2>Send files</h2>
+    <p class="sub">Create a pairing room, then connect your receiving device using its room code, link or QR code.</p>
+    <button class="action" id="sendBtn">Create sharing room</button>
+    <div id="senderPairing" class="hidden">
+      <div class="code" id="roomCode">----</div>
+      <div class="hint" style="text-align:center">Enter this code on the receiving device, or scan the QR code.</div>
+      <div class="qrbox" id="qrBox"><img id="qrImage" alt="Room QR code"></div>
+      <div class="row">
+        <button class="action secondary" id="copyBtn">Copy room code</button>
+        <button class="action secondary" id="copyLinkBtn">Copy join link</button>
+      </div>
     </div>
-
-    <div id="status" class="status">
-        Waiting for you to choose an action.
+    <div class="statusbar"><span class="dot" id="senderDot"></span><span class="status-text" id="senderStatus" aria-live="polite">Not connected</span></div>
+    <div class="device-card"><div class="device-icon" id="localIcon">💻</div><div class="device-meta"><div class="device-label">This device</div><div class="device-name" id="localDevice">Detecting device…</div></div></div>
+    <div class="device-card"><div class="device-icon" id="senderRemoteIcon">↔</div><div class="device-meta"><div class="device-label">Connected device</div><div class="device-name" id="senderRemote">Waiting for another device</div></div></div>
+    <div id="senderFiles" class="hidden">
+      <label class="filebox" id="dropZone" for="fileInput" tabindex="0" role="button">
+        <div style="font-size:27px">＋</div><strong>Choose files or drop them here</strong><small>Files are sent directly between devices</small>
+      </label>
+      <input id="fileInput" type="file" multiple hidden>
+      <div id="fileList" class="filelist"></div>
+      <button class="action" id="sendSelectedBtn" disabled style="margin-top:14px">Send selected files</button>
     </div>
-
-</section>
-
-<section class="panel" id="pairing">
-
-    <h2 id="pairTitle">Device Pairing</h2>
-
-    <p class="description" id="pairDescription">
-        Scan this QR code using your other device.
-    </p>
-
-    <img id="qrImage" alt="Device pairing QR code">
-
-    <p>Manual pairing code</p>
-
-    <div class="room-code" id="roomCode"></div>
-
-    <button class="secondary" id="copyBtn">
-        Copy Pairing Code
-    </button>
-
-    <div id="pairStatus" class="status">
-        Waiting for another device...
+    <div id="sendProgress" class="progress-wrap hidden">
+      <div class="progress-head"><span id="sendProgressLabel">Sending…</span><span id="sendPercent">0%</span></div>
+      <div class="track"><div class="bar" id="sendBar"></div></div>
     </div>
+  </section>
 
-</section>
-
-<section class="panel" id="manualPanel">
-
-    <h2>Join using a code</h2>
-
-    <p class="description">
-        Enter the pairing code displayed on the sending device.
-    </p>
-
-    <input
-        type="text"
-        id="manualCode"
-        placeholder="Enter pairing code"
-        maxlength="50"
-    >
-
-    <button class="primary" id="joinBtn">
-        Join Device
-    </button>
-
-</section>
-
-<section class="panel">
-
-    <h2>Select files</h2>
-
-    <p class="description">
-        Select files you want to share.
-    </p>
-
-    <div class="file-box"
-         onclick="document.getElementById('fileInput').click()">
-
-        <h3>Choose files</h3>
-        <p>Click here to select files</p>
-
-        <input type="file" id="fileInput" multiple>
-
+  <section class="panel">
+    <h2>Receive files</h2>
+    <p class="sub">Enter the room code from the sending device. You can also open a QR pairing link on this device.</p>
+    <div class="field"><input id="manualCode" maxlength="50" placeholder="ENTER ROOM CODE" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="joinBtn">Connect</button></div>
+    <div class="statusbar"><span class="dot" id="receiverDot"></span><span class="status-text" id="receiverStatus" aria-live="polite">Waiting to connect</span></div>
+    <div class="device-card"><div class="device-icon" id="receiverIcon">💻</div><div class="device-meta"><div class="device-label">This device</div><div class="device-name" id="receiverLocalDevice">Detecting device…</div></div></div>
+    <div class="device-card"><div class="device-icon" id="receiverRemoteIcon">↔</div><div class="device-meta"><div class="device-label">Sending device</div><div class="device-name" id="receiverRemote">Not connected</div></div></div>
+    <div id="receiveProgress" class="progress-wrap hidden">
+      <div class="progress-head"><span id="receiveProgressLabel">Receiving…</span><span id="receivePercent">0%</span></div>
+      <div class="track"><div class="bar" id="receiveBar"></div></div>
     </div>
-
-    <p id="fileStatus" class="description"></p>
-    <button class="primary" id="sendSelectedBtn" disabled>Send selected files</button>
-    <div id="receivedFiles"></div>
-
-</section>
-
+    <div id="receivedFiles" class="filelist"></div>
+    <p class="hint">Keep this page open while files transfer. Large files are held in memory until the transfer completes, so very large files may fail on phones.</p>
+  </section>
 </main>
-
-<footer>
-    Made by Kunal Dave · ShareBridge
+<footer class="footer">
+  <div>© 2026 <strong>ShareBridge</strong> · Built for direct device-to-device sharing.</div>
+  <div class="developer">
+    <strong>Developer</strong>
+    <span>Designed and developed by Kunal Dave.</span>
+    <span>GitHub: <a href="https://github.com/gotkunal15" target="_blank" rel="noopener">github.com/gotkunal15</a></span>
+    <span>Instagram: <a href="https://www.instagram.com/y41ge/" target="_blank" rel="noopener">@y41ge</a></span>
+    <span>Email: <a href="mailto:davekunal1980@gmail.com">davekunal1980@gmail.com</a></span>
+  </div>
 </footer>
+</div>
 
 <script>
+"use strict";
 const BACKEND_URL = "https://sharebridge-server-rgbs.onrender.com";
 const WEBSOCKET_URL = "wss://sharebridge-server-rgbs.onrender.com";
-const statusBox = document.getElementById("status");
-const pairStatus = document.getElementById("pairStatus");
-const pairing = document.getElementById("pairing");
-const fileInput = document.getElementById("fileInput");
-const fileStatus = document.getElementById("fileStatus");
-
-let socket = null;
-let currentRoom = null;
-let currentRole = null;
-let peer = null;
-let dataChannel = null;
-let remoteDescriptionSet = false;
-let pendingCandidates = [];
-let transferBusy = false;
-let incomingFile = null;
-
 const CHUNK_SIZE = 64 * 1024;
 const BUFFER_LIMIT = 4 * 1024 * 1024;
+const SIGNAL_TIMEOUT = 45000; // Render free tier can take ~30-60s to wake up
+// Add a TURN server here for connections across different networks, e.g.
+// {urls:"turn:your.turn.host:3478", username:"user", credential:"pass"}
+const ICE_SERVERS = [{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}];
 
-function setStatus(message, connected = false) {
-    statusBox.textContent = message;
-    statusBox.className = connected ? "status connected" : "status";
-}
-
-function setPairStatus(message, connected = false) {
-    pairStatus.textContent = message;
-    pairStatus.className = connected ? "status connected" : "status";
-}
-
-function createRoomCode() {
-    const bytes = new Uint8Array(4);
-    crypto.getRandomValues(bytes);
-    return "SB-" + Array.from(bytes)
-        .map(value => value.toString(16).padStart(2, "0"))
-        .join("").toUpperCase();
-}
-
-function sendSignal(type, payload) {
-    if (!socket || socket.readyState !== WebSocket.OPEN) {
-        throw new Error("Signalling server is not connected.");
-    }
-    socket.send(JSON.stringify({ type, ...payload }));
-}
-
-function makePeerConnection() {
-    if (peer) peer.close();
-
-    peer = new RTCPeerConnection({
-        iceServers: [
-            { urls: "stun:stun.l.google.com:19302" },
-            { urls: "stun:stun1.l.google.com:19302" }
-        ]
-    });
-
-    remoteDescriptionSet = false;
-    pendingCandidates = [];
-
-    peer.onicecandidate = event => {
-        if (event.candidate) {
-            sendSignal("ice-candidate", { candidate: event.candidate });
-        }
-    };
-
-    peer.onconnectionstatechange = () => {
-        if (!peer) return;
-        if (peer.connectionState === "connected") {
-            setStatus("Direct device connection established.", true);
-            setPairStatus("Devices connected. You can send files.", true);
-        } else if (["failed", "disconnected", "closed"].includes(peer.connectionState)) {
-            setPairStatus("Direct connection lost. Try pairing again.");
-        }
-    };
-
-    peer.ondatachannel = event => {
-        setupDataChannel(event.channel);
-    };
-
-    return peer;
-}
-
-function setupDataChannel(channel) {
-    dataChannel = channel;
-    dataChannel.binaryType = "arraybuffer";
-    dataChannel.bufferedAmountLowThreshold = 1024 * 1024;
-
-    dataChannel.onopen = () => {
-        setStatus("Direct device connection established.", true);
-        setPairStatus("Ready to transfer files.", true);
-        fileStatus.textContent = "Select files, then press Send selected files.";
-        document.getElementById("sendSelectedBtn").disabled = false;
-    };
-
-    dataChannel.onclose = () => {
-        setPairStatus("File connection closed.");
-        document.getElementById("sendSelectedBtn").disabled = true;
-    };
-
-    dataChannel.onerror = () => {
-        setPairStatus("File connection error.");
-    };
-
-    dataChannel.onmessage = handleIncomingData;
-}
-
-async function createSenderRoom() {
-    const room = createRoomCode();
-    currentRole = "send";
-    currentRoom = room;
-    pairing.style.display = "block";
-
-    document.getElementById("pairTitle").textContent = "Scan to connect";
-    document.getElementById("pairDescription").textContent =
-        "Scan this QR code with your receiving device.";
-    document.getElementById("roomCode").textContent = room;
-    document.getElementById("qrImage").style.display = "inline-block";
-
-    setStatus("Creating your room...");
-    setPairStatus("Generating QR code...");
-
-    try {
-        const response = await fetch(BACKEND_URL + "/api/qr?room=" + encodeURIComponent(room));
-        if (!response.ok) throw new Error("QR generation failed");
-        const data = await response.json();
-        document.getElementById("qrImage").src = data.qr;
-        connectRoom(room);
-    } catch (error) {
-        setStatus("Error: " + error.message);
-        setPairStatus("Could not create QR code.");
-    }
-}
-
-function connectRoom(room) {
-    if (socket) socket.close();
-
-    socket = new WebSocket(WEBSOCKET_URL);
-
-    socket.onopen = () => {
-        socket.send(JSON.stringify({ type: "join", room }));
-    };
-
-    socket.onmessage = async event => {
-        const data = JSON.parse(event.data);
-
-        try {
-            if (data.type === "joined") {
-                setStatus("Connected to signalling server.", true);
-                setPairStatus("Waiting for the other device...");
-            }
-
-            if (data.type === "peer-joined") {
-                setStatus("Other device joined. Creating direct connection...");
-                if (currentRole === "send") await startOffer();
-            }
-
-            if (data.type === "offer") {
-                await handleOffer(data.offer);
-            }
-
-            if (data.type === "answer") {
-                await handleAnswer(data.answer);
-            }
-
-            if (data.type === "ice-candidate" && data.candidate) {
-                if (peer && remoteDescriptionSet) {
-                    await peer.addIceCandidate(data.candidate);
-                } else {
-                    pendingCandidates.push(data.candidate);
-                }
-            }
-
-            if (data.type === "peer-left") {
-                setStatus("The other device disconnected.");
-                setPairStatus("Other device left the room.");
-            }
-
-            if (data.type === "error") {
-                setStatus(data.message);
-                setPairStatus(data.message);
-            }
-        } catch (error) {
-            console.error(error);
-            setPairStatus("Connection setup failed: " + error.message);
-        }
-    };
-
-    socket.onerror = () => setStatus("Connection error. Check your server.");
-    socket.onclose = () => {
-        if (currentRoom === room) setPairStatus("Signalling connection closed.");
-    };
-}
-
-async function startOffer() {
-    if (peer) return;
-    makePeerConnection();
-    setupDataChannel(peer.createDataChannel("sharebridge-files"));
-    const offer = await peer.createOffer();
-    await peer.setLocalDescription(offer);
-    sendSignal("offer", { offer: peer.localDescription });
-}
-
-async function handleOffer(offer) {
-    if (currentRole !== "receive") return;
-    makePeerConnection();
-    await peer.setRemoteDescription(offer);
-    remoteDescriptionSet = true;
-    await flushPendingCandidates();
-    const answer = await peer.createAnswer();
-    await peer.setLocalDescription(answer);
-    sendSignal("answer", { answer: peer.localDescription });
-}
-
-async function handleAnswer(answer) {
-    if (!peer || currentRole !== "send") return;
-    await peer.setRemoteDescription(answer);
-    remoteDescriptionSet = true;
-    await flushPendingCandidates();
-}
-
-async function flushPendingCandidates() {
-    const candidates = pendingCandidates;
-    pendingCandidates = [];
-    for (const candidate of candidates) {
-        await peer.addIceCandidate(candidate);
-    }
-}
-
-function joinRoom(room) {
-    room = room.trim().toUpperCase();
-    if (!/^[A-Z0-9-]{4,50}$/.test(room)) {
-        setStatus("Invalid pairing code.");
-        return;
-    }
-
-    currentRole = "receive";
-    currentRoom = room;
-    pairing.style.display = "block";
-    document.getElementById("pairTitle").textContent = "Joining device";
-    document.getElementById("pairDescription").textContent =
-        "Connecting to the sending device.";
-    document.getElementById("qrImage").style.display = "none";
-    document.getElementById("roomCode").textContent = room;
-    setStatus("Joining room...");
-    setPairStatus("Connecting...");
-    connectRoom(room);
-}
-
-function waitForBuffer() {
-    if (!dataChannel || dataChannel.bufferedAmount <= BUFFER_LIMIT) {
-        return Promise.resolve();
-    }
-    return new Promise(resolve => {
-        dataChannel.addEventListener("bufferedamountlow", resolve, { once: true });
-    });
-}
-
-async function sendSelectedFiles() {
-    if (!dataChannel || dataChannel.readyState !== "open") {
-        fileStatus.textContent = "Connect both devices first.";
-        return;
-    }
-    if (transferBusy) return;
-
-    const files = Array.from(fileInput.files || []);
-    if (!files.length) {
-        fileStatus.textContent = "Choose at least one file first.";
-        return;
-    }
-
-    transferBusy = true;
-    document.getElementById("sendSelectedBtn").disabled = true;
-
-    try {
-        for (const file of files) {
-            dataChannel.send(JSON.stringify({
-                kind: "file-start",
-                name: file.name,
-                size: file.size,
-                mime: file.type || "application/octet-stream"
-            }));
-
-            let sent = 0;
-            while (sent < file.size) {
-                await waitForBuffer();
-                const chunk = await file.slice(sent, sent + CHUNK_SIZE).arrayBuffer();
-                dataChannel.send(chunk);
-                sent += chunk.byteLength;
-                fileStatus.textContent =
-                    "Sending " + file.name + ": " +
-                    Math.round((sent / file.size) * 100) + "%";
-            }
-
-            dataChannel.send(JSON.stringify({ kind: "file-end" }));
-        }
-
-        fileStatus.textContent = files.length + " file(s) sent successfully.";
-    } catch (error) {
-        console.error(error);
-        fileStatus.textContent = "Transfer failed: " + error.message;
-    } finally {
-        transferBusy = false;
-        document.getElementById("sendSelectedBtn").disabled =
-            !dataChannel || dataChannel.readyState !== "open";
-    }
-}
-
-function handleIncomingData(event) {
-    if (typeof event.data === "string") {
-        let message;
-        try {
-            message = JSON.parse(event.data);
-        } catch {
-            return;
-        }
-
-        if (message.kind === "file-start") {
-            incomingFile = {
-                name: message.name,
-                size: message.size,
-                mime: message.mime,
-                chunks: [],
-                received: 0
-            };
-            fileStatus.textContent = "Receiving " + incomingFile.name + "...";
-        } else if (message.kind === "file-end" && incomingFile) {
-            const blob = new Blob(incomingFile.chunks, { type: incomingFile.mime });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement("a");
-            link.href = url;
-            link.download = incomingFile.name;
-            link.textContent = "Download " + incomingFile.name;
-            link.style.display = "block";
-            link.style.marginTop = "10px";
-            document.getElementById("receivedFiles").appendChild(link);
-            fileStatus.textContent = "Received " + incomingFile.name + " successfully.";
-            incomingFile = null;
-        }
-        return;
-    }
-
-    if (incomingFile) {
-        incomingFile.chunks.push(event.data);
-        incomingFile.received += event.data.byteLength;
-        const percent = incomingFile.size
-            ? Math.round((incomingFile.received / incomingFile.size) * 100)
-            : 100;
-        fileStatus.textContent = "Receiving " + incomingFile.name + ": " + percent + "%";
-    }
-}
-
-document.getElementById("sendBtn").onclick = createSenderRoom;
-
-document.getElementById("receiveBtn").onclick = () => {
-    document.getElementById("manualPanel").scrollIntoView({ behavior: "smooth" });
+const $ = id => document.getElementById(id);
+const state = {
+  ws:null, pc:null, channel:null, room:null, role:null, connected:false,
+  reconnects:0, reconnectTimer:null, selectedFiles:[], sending:false,
+  incoming:null, pendingCandidates:[], makingOffer:false
 };
 
-document.getElementById("joinBtn").onclick = () => {
-    joinRoom(document.getElementById("manualCode").value);
-};
-
-document.getElementById("copyBtn").onclick = async () => {
-    try {
-        await navigator.clipboard.writeText(currentRoom);
-        document.getElementById("copyBtn").textContent = "Copied!";
-    } catch {
-        setPairStatus("Could not copy code. Select it manually.");
-    }
-};
-
-document.getElementById("sendSelectedBtn").onclick = sendSelectedFiles;
-
-fileInput.onchange = () => {
-    const files = Array.from(fileInput.files || []);
-    fileStatus.textContent = files.length
-        ? files.length + " file(s) selected. Press Send selected files."
-        : "";
-};
-
-const params = new URLSearchParams(location.search);
-const roomFromQR = params.get("room");
-const roleFromQR = params.get("role");
-if (roomFromQR && roleFromQR === "receive") {
-    document.getElementById("manualCode").value = roomFromQR;
-    joinRoom(roomFromQR);
+function getDeviceInfo(){
+  const ua=navigator.userAgent||"";
+  let browser="Browser";
+  if(/Edg\//.test(ua)) browser="Microsoft Edge";
+  else if(/Firefox\//.test(ua)||/FxiOS\//.test(ua)) browser="Firefox";
+  else if(/Chrome\//.test(ua)||/CriOS\//.test(ua)) browser="Chrome";
+  else if(/Safari\//.test(ua)) browser="Safari";
+  let device="Computer", icon="💻";
+  if(/Android/i.test(ua)){device="Android device";icon="📱";}
+  else if(/iPhone|iPod/i.test(ua)){device="iPhone";icon="📱";}
+  else if(/iPad/i.test(ua)){device="iPad";icon="📱";}
+  else if(/Windows/i.test(ua)) device="Windows PC";
+  else if(/Macintosh|Mac OS/i.test(ua)) device="Mac";
+  else if(/Linux/i.test(ua)) device="Linux device";
+  return {name:device+" · "+browser,icon};
 }
+const localDevice=getDeviceInfo();
+$("localDevice").textContent=localDevice.name;
+$("receiverLocalDevice").textContent=localDevice.name;
+$("localIcon").textContent=localDevice.icon;
+$("receiverIcon").textContent=localDevice.icon;
+
+function status(which,message,kind=""){
+  $(which+"Status").textContent=message;
+  $(which+"Dot").className="dot"+(kind?" "+kind:"");
+}
+function setBothStatus(message,kind=""){status("sender",message,kind);status("receiver",message,kind);}
+function sendSignal(payload){
+  if(!state.ws || state.ws.readyState!==WebSocket.OPEN) throw new Error("Signalling server is not connected.");
+  state.ws.send(JSON.stringify(payload));
+}
+function makeRoomCode(){
+  const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // 32 chars, so no modulo bias
+  const bytes=crypto.getRandomValues(new Uint8Array(6));
+  return Array.from(bytes,b=>chars[b%32]).join("");
+}
+function setRemoteDevice(name,icon){
+  $("senderRemote").textContent=name;
+  $("receiverRemote").textContent=name;
+  $("senderRemoteIcon").textContent=icon||"↔";
+  $("receiverRemoteIcon").textContent=icon||"↔";
+}
+function resetRemoteDevice(){
+  $("senderRemote").textContent="Waiting for another device";
+  $("receiverRemote").textContent="Not connected";
+  $("senderRemoteIcon").textContent="↔";
+  $("receiverRemoteIcon").textContent="↔";
+}
+
+/* ---------- Signalling ---------- */
+function closeSignalling(){
+  clearTimeout(state.reconnectTimer);state.reconnectTimer=null;
+  const ws=state.ws;state.ws=null;state.room=null;state.role=null;state.reconnects=0;
+  if(ws){ws.onopen=ws.onmessage=ws.onerror=ws.onclose=null;try{ws.close()}catch{}}
+}
+function connectSignalling(room,role){
+  return new Promise((resolve,reject)=>{
+    let settled=false;
+    const ws=new WebSocket(WEBSOCKET_URL);
+    state.ws=ws;
+    const fail=err=>{if(settled)return;settled=true;clearTimeout(timer);reject(err);};
+    const timer=setTimeout(()=>{
+      fail(new Error("Server did not respond. It may be waking up — please try again in a minute."));
+      try{ws.close()}catch{}
+    },SIGNAL_TIMEOUT);
+    const who=role==="send"?"sender":"receiver";
+    ws.onopen=()=>{try{ws.send(JSON.stringify({type:"join",room}))}catch(e){fail(e)}};
+    ws.onmessage=async event=>{
+      if(state.ws!==ws)return;
+      let data;
+      try{data=JSON.parse(event.data)}catch{return;}
+      try{
+        if(data.type==="joined"){
+          state.room=room;state.role=role;state.reconnects=0;
+          if(!settled){settled=true;clearTimeout(timer);resolve(true);}
+          if(!state.connected) status(who,"Room ready. Waiting for peer…","good");
+        } else if(data.type==="error"){
+          status(who,data.message||"Room error","bad");
+          fail(new Error(data.message==="Room is full"?"This room is full. Create a new room.":(data.message||"Room error")));
+        } else if(data.type==="peer-joined"){
+          status(who,"Peer found. Connecting…","good");
+          if(role==="send") await startOffer(); // always a fresh offer, so re-pairing works
+        } else if(data.type==="offer"){
+          await handleOffer(data);
+        } else if(data.type==="answer"){
+          if(state.pc){
+            await state.pc.setRemoteDescription({type:"answer",sdp:data.sdp});
+            await flushCandidates();
+          }
+        } else if(data.type==="ice-candidate"){
+          if(data.candidate){
+            if(state.pc && state.pc.remoteDescription){
+              try{await state.pc.addIceCandidate(data.candidate)}catch(e){console.warn("ICE candidate:",e)}
+            } else state.pendingCandidates.push(data.candidate);
+          }
+        } else if(data.type==="peer-left"){
+          resetPeer();
+          setBothStatus("Other device disconnected. Waiting for a device to join…","warn");
+        }
+      }catch(e){console.warn("Signalling message error:",e)}
+    };
+    ws.onerror=()=>fail(new Error("Could not connect to the signalling server."));
+    ws.onclose=()=>{
+      fail(new Error("Signalling connection closed."));
+      if(state.ws===ws && state.room) scheduleReconnect();
+    };
+  });
+}
+async function flushCandidates(){
+  if(!state.pc || !state.pc.remoteDescription) return;
+  const queued=state.pendingCandidates.splice(0);
+  for(const c of queued){try{await state.pc.addIceCandidate(c)}catch(e){console.warn(e)}}
+}
+function scheduleReconnect(){
+  if(state.reconnectTimer) return;
+  if(state.reconnects>=5){
+    if(!state.connected) setBothStatus("Signalling connection lost. Please pair again.","bad");
+    return;
+  }
+  state.reconnects++;
+  const delay=Math.min(1000*Math.pow(2,state.reconnects-1),10000);
+  // If the direct connection is alive, reconnect quietly in the background.
+  if(!state.connected) setBothStatus("Connection lost. Reconnecting ("+state.reconnects+"/5)…","warn");
+  state.reconnectTimer=setTimeout(async()=>{
+    state.reconnectTimer=null;
+    const {room,role}=state;
+    if(!room) return;
+    try{await connectSignalling(room,role)}catch{scheduleReconnect()}
+  },delay);
+}
+
+/* ---------- WebRTC ---------- */
+function closePeer(){
+  const ch=state.channel, pc=state.pc;
+  state.channel=null;state.pc=null;state.connected=false;state.makingOffer=false;state.incoming=null;
+  if(ch){ch.onopen=ch.onclose=ch.onerror=ch.onmessage=null;try{ch.close()}catch{}}
+  if(pc){pc.onicecandidate=pc.onconnectionstatechange=pc.ondatachannel=null;try{pc.close()}catch{}}
+}
+function resetPeer(){
+  closePeer();
+  state.pendingCandidates=[];
+  resetRemoteDevice();
+  $("senderFiles").classList.add("hidden");
+  renderSelectedFiles();
+}
+function createPeerConnection(){
+  closePeer();
+  const pc=new RTCPeerConnection({iceServers:ICE_SERVERS});
+  state.pc=pc;
+  pc.onicecandidate=event=>{
+    if(state.pc!==pc || !event.candidate) return;
+    try{sendSignal({type:"ice-candidate",candidate:event.candidate})}catch{}
+  };
+  pc.onconnectionstatechange=()=>{
+    if(state.pc!==pc) return;
+    const s=pc.connectionState;
+    if(s==="connecting") setBothStatus("Establishing direct connection…");
+    else if(s==="disconnected") setBothStatus("Connection unstable… trying to recover.","warn");
+    else if(s==="failed"){
+      state.connected=false;
+      setBothStatus("Direct connection failed. The devices may be on networks that block peer-to-peer. Try the same Wi-Fi, or pair again.","bad");
+      renderSelectedFiles();
+    }
+  };
+  pc.ondatachannel=event=>attachChannel(event.channel);
+  return pc;
+}
+function attachChannel(channel){
+  state.channel=channel;
+  channel.binaryType="arraybuffer";
+  channel.bufferedAmountLowThreshold=CHUNK_SIZE*16;
+  let opened=false;
+  const onOpen=()=>{
+    if(opened||state.channel!==channel) return;
+    opened=true;
+    state.connected=true;
+    try{channel.send(JSON.stringify({kind:"device-info",name:localDevice.name,icon:localDevice.icon}));}catch{}
+    setBothStatus("Devices connected. Ready to transfer.","good");
+    $("senderFiles").classList.remove("hidden");
+    renderSelectedFiles();
+  };
+  channel.onopen=onOpen;
+  channel.onclose=()=>{
+    if(state.channel!==channel) return;
+    state.connected=false;state.incoming=null;
+    setBothStatus("Transfer connection closed.","bad");
+    renderSelectedFiles();
+  };
+  channel.onerror=()=>{if(state.channel===channel) setBothStatus("Transfer channel error.","bad")};
+  channel.onmessage=handleIncomingData;
+  if(channel.readyState==="open") onOpen(); // the open event may already have fired
+}
+async function startOffer(){
+  if(state.makingOffer) return;
+  state.makingOffer=true;
+  try{
+    const pc=createPeerConnection();
+    state.makingOffer=true; // createPeerConnection() resets it
+    attachChannel(pc.createDataChannel("sharebridge-files",{ordered:true}));
+    const offer=await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    sendSignal({type:"offer",sdp:pc.localDescription.sdp});
+  }catch(e){setBothStatus("Could not start connection: "+e.message,"bad")}
+  finally{state.makingOffer=false}
+}
+async function handleOffer(data){
+  try{
+    const pc=createPeerConnection();
+    await pc.setRemoteDescription({type:"offer",sdp:data.sdp});
+    await flushCandidates();
+    const answer=await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    sendSignal({type:"answer",sdp:pc.localDescription.sdp});
+  }catch(e){setBothStatus("Could not accept connection: "+e.message,"bad")}
+}
+
+/* ---------- File selection ---------- */
+function formatBytes(bytes){
+  if(!Number.isFinite(bytes)) return "—";
+  if(bytes<1024)return bytes+" B";
+  const units=["KB","MB","GB","TB"];let n=bytes/1024,i=0;
+  while(n>=1024&&i<units.length-1){n/=1024;i++}
+  return n.toFixed(n>=10?1:2)+" "+units[i];
+}
+function renderSelectedFiles(){
+  const list=$("fileList");list.innerHTML="";
+  state.selectedFiles.forEach(file=>{
+    const item=document.createElement("div");item.className="fileitem";
+    const name=document.createElement("span");name.textContent=file.name;
+    const size=document.createElement("span");size.className="muted";size.textContent=formatBytes(file.size);
+    item.append(name,size);list.append(item);
+  });
+  const ready=state.channel && state.channel.readyState==="open";
+  $("sendSelectedBtn").disabled=!state.selectedFiles.length || !ready || state.sending;
+  $("sendSelectedBtn").textContent=state.selectedFiles.length?"Send "+state.selectedFiles.length+" file(s)":"Send selected files";
+}
+function addFiles(files){
+  if(state.sending) return;
+  state.selectedFiles=Array.from(files||[]);
+  renderSelectedFiles();
+}
+$("fileInput").addEventListener("change",e=>addFiles(e.target.files));
+const dropZone=$("dropZone");
+dropZone.addEventListener("dragover",e=>{e.preventDefault();dropZone.classList.add("drag")});
+dropZone.addEventListener("dragleave",()=>dropZone.classList.remove("drag"));
+dropZone.addEventListener("drop",e=>{
+  e.preventDefault();dropZone.classList.remove("drag");
+  addFiles(e.dataTransfer.files);
+});
+dropZone.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("fileInput").click()}});
+// Stop the browser from navigating away if a file is dropped outside the drop zone.
+window.addEventListener("dragover",e=>e.preventDefault());
+window.addEventListener("drop",e=>e.preventDefault());
+
+async function copyText(btn,text,label){
+  try{await navigator.clipboard.writeText(text);btn.textContent="Copied!"}
+  catch{btn.textContent="Copy unavailable"}
+  setTimeout(()=>btn.textContent=label,1500);
+}
+$("copyBtn").addEventListener("click",()=>state.room&&copyText($("copyBtn"),state.room,"Copy room code"));
+$("copyLinkBtn").addEventListener("click",()=>{
+  if(!state.room) return;
+  const url=location.origin+location.pathname+"?room="+encodeURIComponent(state.room)+"&role=receive";
+  copyText($("copyLinkBtn"),url,"Copy join link");
+});
+
+/* ---------- Pairing buttons ---------- */
+$("sendBtn").addEventListener("click",async()=>{
+  $("sendBtn").disabled=true;
+  closeSignalling();resetPeer();
+  const room=makeRoomCode();$("roomCode").textContent=room;
+  $("senderPairing").classList.remove("hidden");
+  $("qrBox").style.display="none";
+  status("sender","Connecting to server… (the first connection can take up to a minute)");
+  try{
+    await connectSignalling(room,"send");
+    try{
+      const response=await fetch(BACKEND_URL+"/api/qr?room="+encodeURIComponent(room));
+      if(response.ok){
+        const result=await response.json();
+        if(result.qr){$("qrImage").src=result.qr;$("qrBox").style.display="grid"}
+      }
+    }catch(e){console.warn("QR unavailable:",e)}
+  }catch(e){
+    closeSignalling();
+    status("sender",e.message,"bad");$("senderPairing").classList.add("hidden");$("sendBtn").disabled=false;
+  }
+});
+$("joinBtn").addEventListener("click",async()=>{
+  const room=$("manualCode").value.trim().toUpperCase();
+  if(!/^[A-Z0-9-]{4,50}$/.test(room)){status("receiver","Enter a valid room code.","bad");return}
+  $("joinBtn").disabled=true;
+  closeSignalling();resetPeer();
+  status("receiver","Connecting to room… (the first connection can take up to a minute)");
+  try{await connectSignalling(room,"receive")}
+  catch(e){closeSignalling();status("receiver",e.message,"bad");$("joinBtn").disabled=false}
+});
+$("manualCode").addEventListener("keydown",e=>{if(e.key==="Enter")$("joinBtn").click()});
+
+/* ---------- Sending ---------- */
+function waitForBuffer(ch){
+  return new Promise((resolve,reject)=>{
+    const done=err=>{
+      ch.removeEventListener("bufferedamountlow",tick);
+      ch.removeEventListener("close",tick);
+      err?reject(err):resolve();
+    };
+    const tick=()=>{
+      if(ch.readyState!=="open") done(new Error("Connection closed"));
+      else if(ch.bufferedAmount<=BUFFER_LIMIT) done();
+    };
+    ch.addEventListener("bufferedamountlow",tick);
+    ch.addEventListener("close",tick);
+    tick();
+  });
+}
+async function sendSelectedFiles(){
+  const channel=state.channel;
+  if(state.sending) return;
+  if(!channel||channel.readyState!=="open"){status("sender","Connect a receiving device first.","bad");return}
+  const files=state.selectedFiles.slice();
+  if(!files.length)return;
+  state.sending=true;renderSelectedFiles();
+  const total=files.reduce((sum,f)=>sum+f.size,0);
+  let sent=0,lastUi=0;const startedAt=performance.now();
+  $("sendProgress").classList.remove("hidden");
+  $("sendBar").style.width="0%";$("sendPercent").textContent="0%";
+  try{
+    for(const file of files){
+      channel.send(JSON.stringify({kind:"file-start",name:file.name,size:file.size,type:file.type||"application/octet-stream",lastModified:file.lastModified}));
+      for(let offset=0;offset<file.size;offset+=CHUNK_SIZE){
+        await waitForBuffer(channel);
+        const chunk=await file.slice(offset,Math.min(offset+CHUNK_SIZE,file.size)).arrayBuffer();
+        channel.send(chunk);sent+=chunk.byteLength;
+        const now=performance.now();
+        if(now-lastUi>100||sent===total){
+          lastUi=now;
+          const percent=total?Math.round(sent/total*100):100;
+          const speed=sent/Math.max((now-startedAt)/1000,.001);
+          $("sendBar").style.width=percent+"%";$("sendPercent").textContent=percent+"%";
+          $("sendProgressLabel").textContent="Sending "+file.name+" · "+formatBytes(speed)+"/s";
+        }
+      }
+      channel.send(JSON.stringify({kind:"file-end"}));
+    }
+    $("sendBar").style.width="100%";$("sendPercent").textContent="100%";
+    $("sendProgressLabel").textContent="All files sent";
+    status("sender","Transfer completed.","good");
+    state.selectedFiles=[];$("fileInput").value=""; // lets the same file be picked again
+  }catch(e){status("sender","Transfer failed: "+e.message,"bad")}
+  finally{state.sending=false;renderSelectedFiles()}
+}
+$("sendSelectedBtn").addEventListener("click",sendSelectedFiles);
+
+/* ---------- Receiving ---------- */
+function handleIncomingData(event){
+  if(typeof event.data==="string"){
+    let msg;try{msg=JSON.parse(event.data)}catch{return}
+    if(msg.kind==="device-info"){
+      setRemoteDevice(String(msg.name||"Connected device").slice(0,80),msg.icon==="📱"?"📱":"💻");
+    }else if(msg.kind==="file-start"){
+      state.incoming={name:String(msg.name||"file"),size:Number(msg.size)||0,type:msg.type||"application/octet-stream",chunks:[],received:0};
+      $("receiveProgress").classList.remove("hidden");
+      $("receiveProgressLabel").textContent="Receiving "+state.incoming.name;
+      $("receiveBar").style.width="0%";$("receivePercent").textContent="0%";
+    }else if(msg.kind==="file-end"&&state.incoming){
+      const f=state.incoming;state.incoming=null;
+      if(f.received!==f.size){
+        status("receiver","File incomplete: "+f.name+" ("+formatBytes(f.received)+" of "+formatBytes(f.size)+")","bad");
+        $("receiveProgressLabel").textContent="Transfer incomplete";
+        return;
+      }
+      const blob=new Blob(f.chunks,{type:f.type});
+      const url=URL.createObjectURL(blob);
+      const item=document.createElement("div");item.className="fileitem";
+      const info=document.createElement("span");info.textContent=f.name+" · "+formatBytes(blob.size);
+      const link=document.createElement("a");link.href=url;link.download=f.name;link.textContent="Download";link.style.color="#93c5fd";link.style.textDecoration="none";
+      item.append(info,link);$("receivedFiles").prepend(item);
+      $("receiveProgressLabel").textContent="File received";
+      $("receiveBar").style.width="100%";$("receivePercent").textContent="100%";
+      status("receiver","File received: "+f.name,"good");
+    }
+    return;
+  }
+  const inc=state.incoming;
+  if(inc){
+    const chunk=event.data instanceof Blob?event.data:new Blob([event.data]);
+    inc.chunks.push(chunk);inc.received+=chunk.size;
+    const percent=inc.size?Math.min(100,Math.round(inc.received/inc.size*100)):100;
+    $("receiveBar").style.width=percent+"%";$("receivePercent").textContent=percent+"%";
+  }
+}
+
+/* ---------- Startup / cleanup ---------- */
+const params=new URLSearchParams(location.search);
+const queryRoom=(params.get("room")||"").toUpperCase();
+if(queryRoom && params.get("role")==="receive" && /^[A-Z0-9-]{4,50}$/.test(queryRoom)){
+  $("manualCode").value=queryRoom;
+  setTimeout(()=>$("joinBtn").click(),350);
+}
+window.addEventListener("pagehide",()=>{closePeer();closeSignalling()});
 </script>
-
 </body>
 </html>
