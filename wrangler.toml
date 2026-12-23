@@ -1,0 +1,11 @@
+# Cloudflare Pages Configuration for ShareBridge
+name = "kunal-sharebridge"
+compatibility_date = "2026-12-23"
+
+[build]
+command = ""
+cwd = ""
+watch_dirs = []
+
+[[routes]]
+pattern = "/*"
