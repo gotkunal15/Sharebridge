@@ -12,7 +12,7 @@ const wss = new WebSocket.Server({ server });
 const rooms = new Map();
 
 const FRONTEND_URL =
-    "https://gotkunal15.github.io/Sharebridge";
+    "https://sharebridge.com";
 
 app.get("/", (req, res) => {
     res.sendFile(path.join(__dirname, "sharebridge.html"));
@@ -21,7 +21,7 @@ app.get("/", (req, res) => {
 app.get("/api/qr", async (req, res) => {
     res.setHeader(
         "Access-Control-Allow-Origin",
-        "https://gotkunal15.github.io"
+        "https://sharebridge.com"
     );
 
     const room = req.query.room;
