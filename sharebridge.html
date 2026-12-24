@@ -60,6 +60,7 @@ button,input{font:inherit}.wrap{width:min(1060px,calc(100% - 36px));margin:auto;
     <div id="sendProgress" class="progress-wrap hidden">
       <div class="progress-head"><span id="sendProgressLabel">Sending…</span><span id="sendPercent">0%</span></div>
       <div class="track"><div class="bar" id="sendBar"></div></div>
+      <button class="action secondary" id="cancelSendBtn" style="margin-top:14px">Cancel transfer</button>
     </div>
   </section>
 
@@ -73,6 +74,7 @@ button,input{font:inherit}.wrap{width:min(1060px,calc(100% - 36px));margin:auto;
     <div id="receiveProgress" class="progress-wrap hidden">
       <div class="progress-head"><span id="receiveProgressLabel">Receiving…</span><span id="receivePercent">0%</span></div>
       <div class="track"><div class="bar" id="receiveBar"></div></div>
+      <button class="action secondary" id="cancelReceiveBtn" style="margin-top:14px">Cancel transfer</button>
     </div>
     <div id="receivedFiles" class="filelist"></div>
     <p class="hint">Keep this page open while files transfer. Large files are held in memory until the transfer completes, so very large files may fail on phones.</p>
