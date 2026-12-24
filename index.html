@@ -94,9 +94,12 @@ button,input{font:inherit}.wrap{width:min(1060px,calc(100% - 36px));margin:auto;
 "use strict";
 const BACKEND_URL = "https://sharebridge-server-rgbs.onrender.com";
 const WEBSOCKET_URL = "wss://sharebridge-server-rgbs.onrender.com";
-const CHUNK_SIZE = 64 * 1024;
-const BUFFER_LIMIT = 4 * 1024 * 1024;
-const SIGNAL_TIMEOUT = 45000; // Render free tier can take ~30-60s to wake up
+const MIN_CHUNK_SIZE = 16 * 1024; // 16KB for slow connections
+const MAX_CHUNK_SIZE = 256 * 1024; // 256KB for fast connections
+const INITIAL_CHUNK_SIZE = 64 * 1024;
+const BUFFER_LIMIT = 8 * 1024 * 1024; // Increased to 8MB for better throughput
+const SIGNAL_TIMEOUT = 45000;
+const PARALLEL_CHUNKS = 4; // Send multiple chunks simultaneously
 // Add a TURN server here for connections across different networks, e.g.
 // {urls:"turn:your.turn.host:3478", username:"user", credential:"pass"}
 const ICE_SERVERS = [{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}];
@@ -105,7 +108,8 @@ const $ = id => document.getElementById(id);
 const state = {
   ws:null, pc:null, channel:null, room:null, role:null, connected:false,
   reconnects:0, reconnectTimer:null, selectedFiles:[], sending:false,
-  incoming:null, pendingCandidates:[], makingOffer:false
+  incoming:null, pendingCandidates:[], makingOffer:false,
+  chunkSize:INITIAL_CHUNK_SIZE, speedSamples:[], lastSpeedCheck:0
 };
 
 function getDeviceInfo(){
@@ -278,7 +282,7 @@ function createPeerConnection(){
 function attachChannel(channel){
   state.channel=channel;
   channel.binaryType="arraybuffer";
-  channel.bufferedAmountLowThreshold=CHUNK_SIZE*16;
+  channel.bufferedAmountLowThreshold=BUFFER_LIMIT/2;
   let opened=false;
   const onOpen=()=>{
     if(opened||state.channel!==channel) return;
@@ -408,6 +412,17 @@ $("joinBtn").addEventListener("click",async()=>{
 $("manualCode").addEventListener("keydown",e=>{if(e.key==="Enter")$("joinBtn").click()});
 
 /* ---------- Sending ---------- */
+function adaptChunkSize(speed){
+  const now=performance.now();
+  if(now-state.lastSpeedCheck<2000) return;
+  state.lastSpeedCheck=now;
+  state.speedSamples.push(speed);
+  if(state.speedSamples.length>5) state.speedSamples.shift();
+  const avgSpeed=state.speedSamples.reduce((a,b)=>a+b,0)/state.speedSamples.length;
+  if(avgSpeed>5*1024*1024) state.chunkSize=MAX_CHUNK_SIZE;
+  else if(avgSpeed>1*1024*1024) state.chunkSize=128*1024;
+  else state.chunkSize=MIN_CHUNK_SIZE;
+}
 function waitForBuffer(ch){
   return new Promise((resolve,reject)=>{
     const done=err=>{
@@ -424,6 +439,22 @@ function waitForBuffer(ch){
     tick();
   });
 }
+async function sendChunksParallel(channel,file,offset,chunkSize,count){
+  const promises=[];
+  for(let i=0;i<count&&offset<file.size;i++){
+    const start=offset;
+    const end=Math.min(start+chunkSize,file.size);
+    offset=end;
+    promises.push((async()=>{
+      const chunk=await file.slice(start,end).arrayBuffer();
+      await waitForBuffer(channel);
+      channel.send(chunk);
+      return chunk.byteLength;
+    })());
+  }
+  const sizes=await Promise.all(promises);
+  return {sent:sizes.reduce((a,b)=>a+b,0),offset};
+}
 async function sendSelectedFiles(){
   const channel=state.channel;
   if(state.sending) return;
@@ -431,6 +462,7 @@ async function sendSelectedFiles(){
   const files=state.selectedFiles.slice();
   if(!files.length)return;
   state.sending=true;renderSelectedFiles();
+  state.chunkSize=INITIAL_CHUNK_SIZE;state.speedSamples=[];state.lastSpeedCheck=0;
   const total=files.reduce((sum,f)=>sum+f.size,0);
   let sent=0,lastUi=0;const startedAt=performance.now();
   $("sendProgress").classList.remove("hidden");
@@ -438,25 +470,29 @@ async function sendSelectedFiles(){
   try{
     for(const file of files){
       channel.send(JSON.stringify({kind:"file-start",name:file.name,size:file.size,type:file.type||"application/octet-stream",lastModified:file.lastModified}));
-      for(let offset=0;offset<file.size;offset+=CHUNK_SIZE){
-        await waitForBuffer(channel);
-        const chunk=await file.slice(offset,Math.min(offset+CHUNK_SIZE,file.size)).arrayBuffer();
-        channel.send(chunk);sent+=chunk.byteLength;
+      let offset=0;
+      while(offset<file.size){
+        const result=await sendChunksParallel(channel,file,offset,state.chunkSize,PARALLEL_CHUNKS);
+        sent+=result.sent;offset=result.offset;
         const now=performance.now();
+        const elapsed=(now-startedAt)/1000;
+        const speed=sent/Math.max(elapsed,.001);
+        adaptChunkSize(speed);
         if(now-lastUi>100||sent===total){
           lastUi=now;
           const percent=total?Math.round(sent/total*100):100;
-          const speed=sent/Math.max((now-startedAt)/1000,.001);
+          const remaining=(total-sent)/Math.max(speed,1);
           $("sendBar").style.width=percent+"%";$("sendPercent").textContent=percent+"%";
-          $("sendProgressLabel").textContent="Sending "+file.name+" · "+formatBytes(speed)+"/s";
+          $("sendProgressLabel").textContent="Sending "+file.name+" · "+formatBytes(speed)+"/s"+(remaining>1?" · "+Math.ceil(remaining)+"s left":"");
         }
       }
       channel.send(JSON.stringify({kind:"file-end"}));
     }
     $("sendBar").style.width="100%";$("sendPercent").textContent="100%";
-    $("sendProgressLabel").textContent="All files sent";
+    const finalSpeed=sent/Math.max((performance.now()-startedAt)/1000,.001);
+    $("sendProgressLabel").textContent="All files sent · Average: "+formatBytes(finalSpeed)+"/s";
     status("sender","Transfer completed.","good");
-    state.selectedFiles=[];$("fileInput").value=""; // lets the same file be picked again
+    state.selectedFiles=[];$("fileInput").value="";
   }catch(e){status("sender","Transfer failed: "+e.message,"bad")}
   finally{state.sending=false;renderSelectedFiles()}
 }
@@ -469,7 +505,7 @@ function handleIncomingData(event){
     if(msg.kind==="device-info"){
       setRemoteDevice(String(msg.name||"Connected device").slice(0,80),msg.icon==="📱"?"📱":"💻");
     }else if(msg.kind==="file-start"){
-      state.incoming={name:String(msg.name||"file"),size:Number(msg.size)||0,type:msg.type||"application/octet-stream",chunks:[],received:0};
+      state.incoming={name:String(msg.name||"file"),size:Number(msg.size)||0,type:msg.type||"application/octet-stream",chunks:[],received:0,startTime:performance.now()};
       $("receiveProgress").classList.remove("hidden");
       $("receiveProgressLabel").textContent="Receiving "+state.incoming.name;
       $("receiveBar").style.width="0%";$("receivePercent").textContent="0%";
@@ -482,11 +518,13 @@ function handleIncomingData(event){
       }
       const blob=new Blob(f.chunks,{type:f.type});
       const url=URL.createObjectURL(blob);
+      const elapsed=(performance.now()-f.startTime)/1000;
+      const speed=f.received/Math.max(elapsed,.001);
       const item=document.createElement("div");item.className="fileitem";
-      const info=document.createElement("span");info.textContent=f.name+" · "+formatBytes(blob.size);
+      const info=document.createElement("span");info.textContent=f.name+" · "+formatBytes(blob.size)+" · "+formatBytes(speed)+"/s";
       const link=document.createElement("a");link.href=url;link.download=f.name;link.textContent="Download";link.style.color="#93c5fd";link.style.textDecoration="none";
       item.append(info,link);$("receivedFiles").prepend(item);
-      $("receiveProgressLabel").textContent="File received";
+      $("receiveProgressLabel").textContent="File received · "+formatBytes(speed)+"/s";
       $("receiveBar").style.width="100%";$("receivePercent").textContent="100%";
       status("receiver","File received: "+f.name,"good");
     }
@@ -497,7 +535,11 @@ function handleIncomingData(event){
     const chunk=event.data instanceof Blob?event.data:new Blob([event.data]);
     inc.chunks.push(chunk);inc.received+=chunk.size;
     const percent=inc.size?Math.min(100,Math.round(inc.received/inc.size*100)):100;
+    const elapsed=(performance.now()-inc.startTime)/1000;
+    const speed=inc.received/Math.max(elapsed,.001);
+    const remaining=(inc.size-inc.received)/Math.max(speed,1);
     $("receiveBar").style.width=percent+"%";$("receivePercent").textContent=percent+"%";
+    $("receiveProgressLabel").textContent="Receiving "+inc.name+" · "+formatBytes(speed)+"/s"+(remaining>1?" · "+Math.ceil(remaining)+"s left":"");
   }
 }
 
