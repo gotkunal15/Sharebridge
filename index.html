@@ -111,7 +111,8 @@ const state = {
   ws:null, pc:null, channel:null, room:null, role:null, connected:false,
   reconnects:0, reconnectTimer:null, selectedFiles:[], sending:false,
   incoming:null, pendingCandidates:[], makingOffer:false,
-  chunkSize:INITIAL_CHUNK_SIZE, speedSamples:[], lastSpeedCheck:0
+  chunkSize:INITIAL_CHUNK_SIZE, speedSamples:[], lastSpeedCheck:0,
+  cancelSend:false, cancelReceive:false
 };
 
 function getDeviceInfo(){
@@ -463,7 +464,7 @@ async function sendSelectedFiles(){
   if(!channel||channel.readyState!=="open"){status("sender","Connect a receiving device first.","bad");return}
   const files=state.selectedFiles.slice();
   if(!files.length)return;
-  state.sending=true;renderSelectedFiles();
+  state.sending=true;state.cancelSend=false;renderSelectedFiles();
   state.chunkSize=INITIAL_CHUNK_SIZE;state.speedSamples=[];state.lastSpeedCheck=0;
   const total=files.reduce((sum,f)=>sum+f.size,0);
   let sent=0,lastUi=0;const startedAt=performance.now();
@@ -471,9 +472,11 @@ async function sendSelectedFiles(){
   $("sendBar").style.width="0%";$("sendPercent").textContent="0%";
   try{
     for(const file of files){
+      if(state.cancelSend) throw new Error("Transfer cancelled by user");
       channel.send(JSON.stringify({kind:"file-start",name:file.name,size:file.size,type:file.type||"application/octet-stream",lastModified:file.lastModified}));
       let offset=0;
       while(offset<file.size){
+        if(state.cancelSend) throw new Error("Transfer cancelled by user");
         const result=await sendChunksParallel(channel,file,offset,state.chunkSize,PARALLEL_CHUNKS);
         sent+=result.sent;offset=result.offset;
         const now=performance.now();
@@ -495,10 +498,18 @@ async function sendSelectedFiles(){
     $("sendProgressLabel").textContent="All files sent · Average: "+formatBytes(finalSpeed)+"/s";
     status("sender","Transfer completed.","good");
     state.selectedFiles=[];$("fileInput").value="";
-  }catch(e){status("sender","Transfer failed: "+e.message,"bad")}
-  finally{state.sending=false;renderSelectedFiles()}
+  }catch(e){
+    status("sender",e.message.includes("cancelled")?"Transfer cancelled.":("Transfer failed: "+e.message),"bad");
+    if(!e.message.includes("cancelled"))console.error(e);
+  }
+  finally{state.sending=false;state.cancelSend=false;renderSelectedFiles()}
 }
 $("sendSelectedBtn").addEventListener("click",sendSelectedFiles);
+$("cancelSendBtn").addEventListener("click",()=>{
+  state.cancelSend=true;
+  $("cancelSendBtn").disabled=true;
+  $("sendProgressLabel").textContent="Cancelling transfer...";
+});
 
 /* ---------- Receiving ---------- */
 function handleIncomingData(event){
@@ -507,10 +518,12 @@ function handleIncomingData(event){
     if(msg.kind==="device-info"){
       setRemoteDevice(String(msg.name||"Connected device").slice(0,80),msg.icon==="📱"?"📱":"💻");
     }else if(msg.kind==="file-start"){
+      state.cancelReceive=false;
       state.incoming={name:String(msg.name||"file"),size:Number(msg.size)||0,type:msg.type||"application/octet-stream",chunks:[],received:0,startTime:performance.now()};
       $("receiveProgress").classList.remove("hidden");
       $("receiveProgressLabel").textContent="Receiving "+state.incoming.name;
       $("receiveBar").style.width="0%";$("receivePercent").textContent="0%";
+      $("cancelReceiveBtn").disabled=false;
     }else if(msg.kind==="file-end"&&state.incoming){
       const f=state.incoming;state.incoming=null;
       if(f.received!==f.size){
@@ -534,6 +547,12 @@ function handleIncomingData(event){
   }
   const inc=state.incoming;
   if(inc){
+    if(state.cancelReceive){
+      state.incoming=null;
+      $("receiveProgressLabel").textContent="Transfer cancelled";
+      status("receiver","Transfer cancelled.","bad");
+      return;
+    }
     const chunk=event.data instanceof Blob?event.data:new Blob([event.data]);
     inc.chunks.push(chunk);inc.received+=chunk.size;
     const percent=inc.size?Math.min(100,Math.round(inc.received/inc.size*100)):100;
@@ -544,6 +563,11 @@ function handleIncomingData(event){
     $("receiveProgressLabel").textContent="Receiving "+inc.name+" · "+formatBytes(speed)+"/s"+(remaining>1?" · "+Math.ceil(remaining)+"s left":"");
   }
 }
+$("cancelReceiveBtn").addEventListener("click",()=>{
+  state.cancelReceive=true;
+  $("cancelReceiveBtn").disabled=true;
+  $("receiveProgressLabel").textContent="Cancelling transfer...";
+});
 
 /* ---------- Startup / cleanup ---------- */
 const params=new URLSearchParams(location.search);
